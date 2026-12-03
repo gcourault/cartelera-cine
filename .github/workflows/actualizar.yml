@@ -27,14 +27,14 @@ jobs:
     outputs:
       problemas: ${{ steps.res.outputs.problemas }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: { node-version: 22 }
       - name: Instalar dependencias
         working-directory: backend
         run: npm ci
       - name: Caché de TMDB y reseñas
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: backend/out/*-cache.json
           key: cache-${{ github.run_id }}
@@ -60,7 +60,7 @@ jobs:
           # Versión de caché = commit: cada cambio de la app invalida la caché vieja de los dispositivos
           sed -i "s/SHELL = \"cartelera-shell-[A-Za-z0-9]*\"/SHELL = \"cartelera-shell-${GITHUB_SHA::7}\"/" app/sw.js
           grep -q "SHELL = \"cartelera-shell-${GITHUB_SHA::7}\"" app/sw.js
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with: { path: app }
 
   deploy:
@@ -71,7 +71,7 @@ jobs:
       url: ${{ steps.d.outputs.page_url }}
     steps:
       - id: d
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
 
   # El sitio se publica igual, pero si un cine falló o vino vacío la corrida queda en rojo (GitHub avisa por mail).
   avisar:
