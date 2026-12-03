@@ -49,7 +49,7 @@ jobs:
         if: always()
         run: |
           [ -f backend/out/resumen.md ] && cat backend/out/resumen.md >> "$GITHUB_STEP_SUMMARY"
-          echo "problemas=$(cat backend/out/problemas.txt 2>/dev/null)" >> "$GITHUB_OUTPUT"
+          echo "problemas=$(tr -s '\n' ' ' 2>/dev/null < backend/out/problemas.txt)" >> "$GITHUB_OUTPUT"
       - name: Verificar resultado
         run: |
           test -s backend/out/cartelera.json

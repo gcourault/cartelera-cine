@@ -27,7 +27,7 @@ for (const [name, fn] of Object.entries(SCRAPERS)) {
     results.push(r);
   } catch (e) {
     console.error(`✘ ${name}: ${e.message}`);
-    problemas.push(`${name}: falló (${e.message})`);
+    problemas.push(`${name}: falló (${e.message.split("\n")[0]})`); // una línea: Playwright agrega "Call log:" y rompe $GITHUB_OUTPUT
   }
 }
 await mkdir("out", { recursive: true });
