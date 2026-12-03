@@ -2,6 +2,7 @@
 import { launchBrowser, toISO, sleep } from "../util.js";
 
 const URL = "https://parana.lastipas.com.ar/es-AR";
+const CINEMA = { id: "lastipas", name: "Cine Las Tipas", city: "Paraná", address: "Shopping Paso del Paraná, Corrientes y San Lorenzo", url: URL };
 
 const EXTRACT = () =>
   [...document.querySelectorAll("h4")]
@@ -33,8 +34,20 @@ export default async function lastipas() {
   try {
     const page = await browser.newPage();
     await page.goto(URL, { waitUntil: "networkidle" });
-    await page.waitForSelector(".snap-center", { state: "attached", timeout: 30000 });
-    await page.waitForSelector("h4 a", { state: "attached", timeout: 30000 });
+    await page.waitForSelector("h4:has-text('Películas en Cartelera')", { state: "attached", timeout: 30000 });
+    const conPeliculas = await page.waitForSelector("h4 a", { state: "attached", timeout: 30000 }).then(() => true, () => false);
+    if (!conPeliculas) {
+      // Pasa seguido: la web deja "Películas en Cartelera" sin días ni películas. Solo se acepta como
+      // "sin cartelera" si esa sección está realmente vacía; si tiene algo, la página cambió y es un error.
+      const seccion = await page.evaluate(() => {
+        const t = document.body.innerText;
+        const i = t.indexOf("Películas en Cartelera"), j = t.indexOf("Próximos Estrenos", i);
+        return t.slice(i + "Películas en Cartelera".length, j < 0 ? undefined : j);
+      });
+      const resto = seccion.replace(/SELECCIONE EL D[IÍ]A Y LA PEL[IÍ]CULA DE SU PREFERENCIA/i, "").trim();
+      if (resto) throw new Error(`no aparecen películas y la sección no está vacía: ${resto.slice(0, 80).replace(/\s+/g, " ")}`);
+      return { cinema: CINEMA, movies: [], showtimes: [], sinCartelera: true };
+    }
     await sleep(2000);
     const total = (await page.$$(".snap-center")).length;
     const showtimes = [], movies = new Map();
@@ -64,7 +77,7 @@ export default async function lastipas() {
       }
     }
     return {
-      cinema: { id: "lastipas", name: "Cine Las Tipas", city: "Paraná", address: "Shopping Paso del Paraná, Corrientes y San Lorenzo", url: URL },
+      cinema: CINEMA,
       movies: [...movies.values()],
       showtimes,
     };
