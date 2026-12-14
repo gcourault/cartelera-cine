@@ -21,8 +21,11 @@ for (const [name, fn] of Object.entries(SCRAPERS)) {
   if (only && only !== name) continue;
   try {
     let r = await fn().catch((e) => { console.warn(`  ${name} falló (${e.message}), reintento…`); return null; });
-    // Reintento si falló o si trajo mucho menos que la corrida anterior (la web cargó incompleta).
-    if (!r || r.showtimes.length < prevCount(r.cinema.id) * 0.8) { r = await fn(); }
+    // Reintento si falló, si vino vacío o si trajo mucho menos que la corrida anterior (la web cargó incompleta).
+    // El caso vacío va aparte porque en CI no hay corrida anterior (raw.json no se conserva).
+    const vacio = r && !r.sinCartelera && r.showtimes.length === 0;
+    if (vacio) console.warn(`  ${name} devolvió 0 funciones, reintento…`);
+    if (!r || vacio || r.showtimes.length < prevCount(r.cinema.id) * 0.8) { r = await fn(); }
     console.log(`✔ ${name}: ${r.showtimes.length} funciones`);
     if (r.sinCartelera) { console.warn(`⚠ ${name}: la web no publica cartelera`); avisos.push(`${name}: la web no publica cartelera por ahora`); }
     else if (r.showtimes.length === 0) { console.warn(`⚠ ${name} devolvió 0 funciones (¿cambió la web?)`); problemas.push(`${name}: 0 funciones (¿cambió la web o no hay cartelera?)`); }

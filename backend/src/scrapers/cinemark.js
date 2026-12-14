@@ -34,7 +34,8 @@ export default async function cinemark() {
   try {
     const page = await browser.newPage();
     await page.goto(URL, { waitUntil: "networkidle" });
-    await page.waitForSelector("h2", { state: "attached", timeout: 20000 });
+    // Las pestañas de días aparecen con la cartelera; un <h2> no sirve porque el aviso de cookies también lo es.
+    await page.waitForSelector(".swiper-slide", { state: "attached", timeout: 30000 });
     const showtimes = [];
     const seen = new Set();
     // Lee los días de la pestaña activa (CARTELERA o PREVENTA).
